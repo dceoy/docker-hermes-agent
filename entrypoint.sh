@@ -8,8 +8,9 @@ set -euo pipefail
   # image seed. The build-time stamp identifies the runtime; the completion
   # marker in the volume is published only after a successful seed, so an
   # image upgrade or an interrupted seed reseeds on the next start. User
-  # state (config, .env, auth, sessions, ...) is never overwritten, and
-  # existing directory permissions are left alone.
+  # state (config, auth, sessions, ...) is never overwritten, and existing
+  # directory permissions are left alone. The image seeds no .env file:
+  # configuration comes from environment variables set by the platform.
   hermes_seed_stamp='/opt/cli/hermes-runtime-stamp'
   hermes_home="${HERMES_HOME:-${HOME}/.hermes}"
   hermes_marker="${hermes_home}/.docker-hermes-agent-runtime-stamp"
@@ -65,9 +66,6 @@ set -euo pipefail
       fi
       rsync -rt --ignore-existing --exclude='/installs/' --exclude='/tools/' \
         /opt/cli/hermes-home/ "${hermes_home}/"
-      if [[ -f "${hermes_home}/.env" ]]; then
-        chmod 600 "${hermes_home}/.env"
-      fi
       marker_tmp="$(mktemp "${hermes_home}/.docker-hermes-agent-runtime-stamp.XXXXXX")"
       printf '%s\n' "${seed_stamp}" > "${marker_tmp}"
       mv -f "${marker_tmp}" "${hermes_marker}"

@@ -33,6 +33,30 @@ manual `build` workflow dispatches.
 
 ## Usage
 
+### Configuration
+
+The image targets Cloud Run-style deployments and reads its configuration from
+environment variables only; it neither ships nor requires a `.env` file. On a
+cloud platform, set them as service environment variables (secrets from a
+secret manager). With Compose, export them in the shell before
+`docker compose up`; `compose.yml` passes these through when set:
+
+- **Model and voice providers:** `OPENAI_API_KEY`, `GEMINI_API_KEY`,
+  `OPENROUTER_API_KEY`, `ELEVENLABS_API_KEY`, `HUGGINGFACE_API_KEY`
+- **Messaging gateways:** `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`,
+  `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`
+- **Microsoft Teams:** `TEAMS_CLIENT_ID`, `TEAMS_CLIENT_SECRET`,
+  `TEAMS_TENANT_ID`, `TEAMS_ALLOWED_USERS`, `TEAMS_PORT` (default `3978`)
+- **Google Chat:** `GOOGLE_CHAT_PROJECT_ID`, `GOOGLE_CHAT_SUBSCRIPTION_NAME`,
+  `GOOGLE_CHAT_SERVICE_ACCOUNT_JSON`, `GOOGLE_CHAT_ALLOWED_USERS`
+- **API server:** `API_SERVER_HOST`, `API_SERVER_KEY`
+- **Webapp Basic Auth:** `HERMES_UI_USER`, `HERMES_UI_PASSWORD`,
+  `HERMES_UI_SECRET` (mapped to `HERMES_DASHBOARD_BASIC_AUTH_*`)
+- **Compose only:** `HERMES_IMAGE`, `DEBIAN_TAG`, `HERMES_VERSION`,
+  `HERMES_USER_NAME`, `HERMES_USER_UID`, `HERMES_USER_GID`,
+  `HERMES_PIDS_LIMIT`, `HERMES_API_PORT`, `HERMES_WEBAPP_PORT`,
+  `HERMES_TEAMS_PORT`
+
 ### Messaging gateway
 
 Configure a messaging platform, then start the gateway:
@@ -64,15 +88,14 @@ host's loopback interface (`http://127.0.0.1:9120`). Because the Webapp listens
 on `0.0.0.0` inside Docker, Hermes serves it only when Basic Auth credentials
 are configured.
 
-Add credentials to your local `.env` (gitignored; protect it with
-`chmod 600 .env` and never commit it). Generate the password with
+Set the credentials as environment variables. Generate the password with
 `openssl rand -hex 24` and the session-signing secret with
 `openssl rand -hex 32`:
 
-```dotenv
-HERMES_UI_USER=admin
-HERMES_UI_PASSWORD=<generated-password>
-HERMES_UI_SECRET=<generated-session-secret>
+```sh
+export HERMES_UI_USER=admin
+export HERMES_UI_PASSWORD="$(openssl rand -hex 24)"
+export HERMES_UI_SECRET="$(openssl rand -hex 32)"
 ```
 
 Enable the Webapp in `~/.hermes` and restart the gateway:
@@ -112,7 +135,8 @@ task counts under representative workloads.
   changes, `entrypoint.sh` replaces `~/.hermes/installs` and `~/.hermes/tools`
   from `/opt/cli/hermes-home` (preserving `declined-extras.json` and
   `declined-packages.json`) and adds missing files without overwriting user
-  config or state. It serializes initialization with `flock`. Do not run
+  config or state. The seed contains no `.env` file. It serializes
+  initialization with `flock`. Do not run
   `docker compose down -v` if you want to keep your configuration.
 - **Tools:** Hermes Agent is installed under `/opt/cli/hermes` with
   `/opt/cli/hermes/.hermes/bin` on `PATH` and `/usr/local/bin/hermes`
@@ -123,8 +147,8 @@ task counts under representative workloads.
 
 ## Maintenance
 
-Bump `HERMES_VERSION` in `Dockerfile`, `compose.yml`, and `.env.example` to
-upgrade Hermes Agent. Dependabot checks GitHub Actions, Docker, and Docker
+Bump `HERMES_VERSION` in `Dockerfile` and `compose.yml` to upgrade Hermes
+Agent. Dependabot checks GitHub Actions, Docker, and Docker
 Compose dependencies daily. Local QA
 (`bash .agents/skills/local-qa/scripts/qa.sh`) runs linters ephemerally with
 `pnpm dlx`, `uvx`, and `mise x`.

@@ -68,6 +68,7 @@ RUN \
       && test "$#" -eq 1 \
       && "$1" store prune --store-dir "${HERMES_HOME}/cache/pnpm/store" \
       && printf 'docker\n' > /opt/cli/hermes/.install_method \
+      && rm -f "${HERMES_HOME}/.env" \
       && mv "${HERMES_HOME}" /opt/cli/hermes-home \
       && printf '%s\n' "${hermes_version}" > /opt/cli/hermes-runtime-stamp \
       && find /opt/cli/hermes -type d -name __pycache__ -prune -exec rm -rf {} +
