@@ -10,7 +10,10 @@ The image builds on the Docker Hardened Image `dhi.io/debian-base:trixie-dev`
 (Debian 13), installs Hermes Agent (`HERMES_VERSION`) and its pinned toolchain
 via the official installer, bakes the Webapp bundle at build time, marks
 `/opt/cli/hermes/.install_method` as `docker`, and disables shared telemetry
-(`/etc/hermes/config.yaml`).
+(`/etc/hermes/config.yaml`). A multi-stage build keeps the runtime image to what
+Hermes needs at run time: the `builder` stage runs the installer and drops git
+history, tests, `node_modules`, and package caches before the `runtime` stage
+copies `/opt/cli`.
 
 Pull the published multi-architecture (`linux/amd64`, `linux/arm64`) image from
 [Docker Hub](https://hub.docker.com/r/dceoy/hermes-agent):
@@ -140,10 +143,13 @@ task counts under representative workloads.
   `docker compose down -v` if you want to keep your configuration.
 - **Tools:** Hermes Agent is installed under `/opt/cli/hermes` with
   `/opt/cli/hermes/.hermes/bin` on `PATH` and `/usr/local/bin/hermes`
-  symlinked. Its pinned `uv`, Python, Node, and `pnpm` runtime is managed by
-  Hermes's installer under `$HERMES_HOME/tools`.
-- **Build inputs:** the Dockerfile stages files with BuildKit
-  `RUN --mount=type=bind`, not `COPY` or `ADD`.
+  symlinked. Its pinned `uv`, Python, Node, `pnpm`, `ffmpeg`, and `ripgrep`
+  are managed by Hermes's installer under `$HERMES_HOME/tools`; `ffmpeg`,
+  `ffprobe`, and `rg` are symlinked into `/usr/local/bin`. The TUI runs from
+  its prebuilt bundle (`HERMES_TUI_DIR=/opt/cli/hermes/ui-tui`).
+- **Build inputs:** the Dockerfile stages build-context files with BuildKit
+  `RUN --mount=type=bind`, not `COPY` or `ADD`; only the `builder` stage's
+  `/opt/cli` is copied into `runtime`.
 
 ## Maintenance
 
