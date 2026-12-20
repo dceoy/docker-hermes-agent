@@ -8,10 +8,52 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
+    groups:
+      github-actions-dependencies:
+        patterns:
+          - '*'
   - package-ecosystem: docker
+    directories:
+      - /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      docker-dependencies:
+        patterns:
+          - '*'
+  - package-ecosystem: uv
     directory: /
     schedule:
       interval: daily
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
+    groups:
+      uv-dependencies:
+        patterns:
+          - '*'
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      npm-dependencies:
+        patterns:
+          - '*'
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      docker-compose-dependencies:
+        patterns:
+          - '*'

@@ -21,36 +21,102 @@ on:
           - build
         description: Choose the workflow to run
         default: lint-and-scan
+permissions: {}
 jobs:
   docker-lint-and-scan:
-    if: >
-      github.event_name == 'push'
-      || github.event_name == 'pull_request'
-      || (github.event_name == 'workflow_dispatch' && inputs.workflow == 'lint-and-scan')
+    permissions:
+      contents: read
+    uses: dceoy/gha-for-devops/.github/workflows/docker-lint-and-scan.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    with:
+      use-trivy: false
+      use-semgrep: false
+      runs-on: ubuntu-26.04-arm
+  source-security-scan:
+    permissions:
+      contents: read
+    uses: dceoy/gha-for-devops/.github/workflows/source-security-scan.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    with:
+      use-osv-scanner: false
+      use-trivy: false
+      use-semgrep: true
+      semgrep-includes: |
+        Dockerfile*
+        *.dockerfile
+      runs-on: ubuntu-slim
+  source-trivy-scan:
     permissions:
       contents: write
-    uses: dceoy/gha-for-devops/.github/workflows/docker-lint-and-scan.yml@main   # zizmor: ignore[unpinned-uses]
+    uses: dceoy/gha-for-devops/.github/workflows/trivy-scan.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    with:
+      scan-ref: .
+      submit-dependencies: true
+      snapshot-correlator: source
+      report-format: sarif
+      trivy-report-artifact-name: trivy-report
+      runs-on: ubuntu-slim
   docker-build-and-push:
-    if: >
-      github.event_name == 'workflow_dispatch'
-      && inputs.workflow == 'build'
-      && (! (failure() || cancelled()))
+    if: >-
+      always()
+      && (
+        github.event_name == 'pull_request'
+        || github.event_name == 'push'
+        || (github.event_name == 'workflow_dispatch' && inputs.workflow == 'build')
+      )
+      && (
+        github.event_name == 'pull_request'
+        || (needs.docker-lint-and-scan.result == 'success' && needs.source-security-scan.result == 'success')
+      )
+    needs:
+      - docker-lint-and-scan
+      - source-security-scan
     permissions:
       contents: write
       packages: write
-    uses: dceoy/gha-for-devops/.github/workflows/docker-build-and-push.yml@main  # zizmor: ignore[unpinned-uses]
+      id-token: write
+    uses: dceoy/gha-for-devops/.github/workflows/docker-build-and-push.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
     with:
       registry: docker.io
       registry-user: ${{ github.repository_owner }}
       image-name: ${{ github.repository_owner }}/hermes-agent
       context: .
       file: ./Dockerfile
-      platforms: linux/amd64,linux/arm64
-      push: true
+      platforms: linux/arm64
+      push: ${{ github.event_name != 'pull_request' }}
+      submit-dependencies: true
       scan-before-build: false
-      scan-after-build: true
+      scan-after-build: ${{ github.event_name != 'pull_request' }}
+      runs-on: ubuntu-26.04-arm
     secrets:
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BUILD_SECRETS: GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+  docker-build-amd64:
+    # The published image is arm64-only; this build-only job keeps the
+    # Dockerfile buildable for linux/amd64 hosts.
+    if: >-
+      github.event_name == 'pull_request'
+      || (github.event_name == 'workflow_dispatch' && inputs.workflow == 'build')
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    uses: dceoy/gha-for-devops/.github/workflows/docker-build-and-push.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    with:
+      registry: docker.io
+      registry-user: ${{ github.repository_owner }}
+      image-name: ${{ github.repository_owner }}/hermes-agent
+      context: .
+      file: ./Dockerfile
+      platforms: linux/amd64
+      push: false
+      submit-dependencies: false
+      scan-before-build: false
+      scan-after-build: false
+      runs-on: ubuntu-26.04
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BUILD_SECRETS: GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
   dependabot-auto-merge:
     if: >
       github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
@@ -58,7 +124,9 @@ jobs:
       contents: write
       pull-requests: write
       actions: read
-    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@main  # zizmor: ignore[unpinned-uses]
+      checks: read
+      statuses: read
+    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
     with:
       unconditional: true
     secrets:

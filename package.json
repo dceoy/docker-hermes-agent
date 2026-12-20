@@ -1,0 +1,12 @@
+{
+  "name": "docker-hermes-agent",
+  "private": true,
+  "devDependencies": {
+    "markdownlint-cli2": "latest",
+    "oxfmt": "latest"
+  },
+  "engines": {
+    "node": ">=24.22.1",
+    "pnpm": ">=11 <13"
+  }
+}

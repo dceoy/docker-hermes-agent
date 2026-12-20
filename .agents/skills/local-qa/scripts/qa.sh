@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+set -euox pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+COOLDOWN_DAYS=1
+export UV_EXCLUDE_NEWER="${COOLDOWN_DAYS} days"
+export PNPM_CONFIG_MINIMUM_RELEASE_AGE=$((COOLDOWN_DAYS * 24 * 60))
+
+# Markdown and JSON
+pnpm exec oxfmt --write './**/*.{md,json}'
+if [[ -f .markdownlint-cli2.jsonc ]]; then
+  git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpm exec markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
+else
+  (
+    trap 'rm -f .markdownlint-cli2.jsonc' EXIT
+    printf '%s\n' '{"config":{"MD013":false,"MD033":false,"MD041":false}}' > .markdownlint-cli2.jsonc
+    git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpm exec markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
+  )
+fi
+
+# YAML
+git ls-files -z -- '*.yml' \
+  | xargs -0 -t uv run --locked yamllint -d '{"extends": "relaxed", "rules": {"line-length": "disable"}}'
+
+# Dockerfile
+hadolint Dockerfile
+
+# Shell scripts
+git ls-files -z -- '*.sh' '*.bash' '*.bats' \
+  | xargs -0 -t shfmt --write --indent=2 --binary-next-line --case-indent --space-redirects
+git ls-files -z -- '*.sh' '*.bash' '*.bats' \
+  | xargs -0 -t shellcheck
+
+# GitHub Actions
+zizmor --fix=safe .github/workflows
+git ls-files -z -- '.github/workflows/*.yml' | xargs -0 -t actionlint
+uv run --locked checkov --framework=all --output=github_failed_only --directory=.

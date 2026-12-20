@@ -1,13 +1,48 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "minimumReleaseAge": "7 days",
+  "extends": ["config:recommended", "group:all"],
+  "minimumReleaseAge": "1 day",
+  "platformAutomerge": false,
+  "ignoreTests": false,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "groupName": "All dependency lockfiles",
+    "schedule": ["at any time"]
+  },
   "packageRules": [
     {
-      "description": "Automatically merge minor and patch-level updates",
-      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "description": "Automerge non-major updates and lockfile maintenance after passing CI",
+      "matchUpdateTypes": ["minor", "patch", "digest", "lockFileMaintenance"],
       "automerge": true,
-      "automergeType": "branch"
+      "automergeType": "pr"
+    },
+    {
+      "description": "Dependabot manages GitHub Actions and container updates",
+      "matchManagers": ["github-actions", "dockerfile", "docker-compose"],
+      "enabled": false
+    },
+    {
+      "description": "Dependabot manages regular npm and uv dependency updates",
+      "matchManagers": ["npm", "pep621"],
+      "matchDatasources": ["npm", "pypi"],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest",
+        "lockfileUpdate",
+        "rollback",
+        "bump",
+        "replacement"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Lockfile cooldown is enforced by package managers",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null
     }
   ]
 }
