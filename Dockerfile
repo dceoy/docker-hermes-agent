@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-ARG HERMES_DEBIAN_RELEASE=trixie
-FROM debian:${HERMES_DEBIAN_RELEASE}-slim AS base
+ARG DEBIAN_TAG=trixie-dev
+FROM dhi.io/debian-base:${DEBIAN_TAG} AS base
 
 ARG USER_NAME='hermes'
 ARG USER_UID='10000'
@@ -35,7 +35,7 @@ RUN \
       apt-get -yqq update \
       && apt-get -yqq -o Dpkg::Options::=--force-confold upgrade \
       && apt-get -yqq install --no-install-recommends --no-install-suggests \
-        ca-certificates curl extrepo ffmpeg git gnupg jq ripgrep rsync tini util-linux
+        ca-certificates curl extrepo ffmpeg git gnupg jq passwd ripgrep rsync tini util-linux
 
 # hadolint ignore=DL3008
 RUN \

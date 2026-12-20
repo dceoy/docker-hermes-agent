@@ -76,6 +76,7 @@ jobs:
     uses: dceoy/gha-for-devops/.github/workflows/docker-build-and-push.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
     with:
       registry: docker.io
+      login-dhi: true
       registry-user: ${{ github.repository_owner }}
       image-name: ${{ github.repository_owner }}/hermes-agent
       context: .
@@ -103,6 +104,7 @@ jobs:
     uses: dceoy/gha-for-devops/.github/workflows/docker-build-and-push.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
     with:
       registry: docker.io
+      login-dhi: true
       registry-user: ${{ github.repository_owner }}
       image-name: ${{ github.repository_owner }}/hermes-agent
       context: .

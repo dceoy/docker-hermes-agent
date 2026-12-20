@@ -41,7 +41,7 @@ services:
       secrets:
         - GH_TOKEN
       args:
-        HERMES_DEBIAN_RELEASE: ${HERMES_DEBIAN_RELEASE:-trixie}
+        DEBIAN_TAG: ${DEBIAN_TAG:-trixie-dev}
         USER_NAME: ${HERMES_USER_NAME:-hermes}
         USER_UID: ${HERMES_USER_UID:-10000}
         USER_GID: ${HERMES_USER_GID:-10000}

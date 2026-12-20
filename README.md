@@ -6,9 +6,10 @@ Container configuration for [NousResearch/hermes-agent](https://github.com/NousR
 
 ## Docker image
 
-The image builds on `debian:trixie-slim`, installs Hermes Agent with its upstream
-installer at the version pinned in `mise.toml` / `mise.lock`, bakes the Webapp
-bundle at build time, and disables shared telemetry (`/etc/hermes/config.yaml`).
+The image builds on the Docker Hardened Image `dhi.io/debian-base:trixie-dev`
+(Debian 13), installs Hermes Agent with its upstream installer at the version
+pinned in `mise.toml` / `mise.lock`, bakes the Webapp bundle at build time, and
+disables shared telemetry (`/etc/hermes/config.yaml`).
 
 Pull the published image from
 [Docker Hub](https://hub.docker.com/r/dceoy/hermes-agent):
@@ -19,12 +20,19 @@ docker image pull dceoy/hermes-agent:latest
 
 The published image is `linux/arm64` only. The Dockerfile also builds for
 `linux/amd64`, and CI checks that build on pull requests. On an `amd64` host,
-build locally instead of pulling. The build requires `GH_TOKEN` as a BuildKit
-secret so `mise` does not hit unauthenticated GitHub API rate limits:
+build locally instead of pulling. The build needs a Docker Hub login for DHI and
+`GH_TOKEN` for the build secret so `mise` does not hit unauthenticated GitHub
+API rate limits:
 
 ```sh
+docker login dhi.io
 GH_TOKEN="$(gh auth token)" docker compose build
 ```
+
+In GitHub Actions, the repository secret `DOCKER_TOKEN` (a Docker Hub access
+token) authenticates to both `dhi.io` and `docker.io` and publishes built
+`linux/arm64` images to Docker Hub on pushes to `main` and manual `build`
+workflow dispatches.
 
 ## Usage
 
