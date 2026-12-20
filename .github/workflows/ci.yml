@@ -114,7 +114,7 @@ jobs:
     secrets:
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  docker-manifest:
+  docker-manifest-prep:
     if: >-
       always()
       && github.event_name != 'pull_request'
@@ -125,46 +125,69 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      IMAGE: docker.io/${{ github.repository_owner }}/hermes-agent
+    outputs:
+      hermes-version: ${{ steps.meta.outputs.hermes-version }}
+      ref-tag: ${{ steps.meta.outputs.ref-tag }}
+      is-default-branch: ${{ steps.meta.outputs.is-default-branch }}
+      short-sha: ${{ steps.meta.outputs.short-sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-      - name: Login to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: docker.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.DOCKER_TOKEN }}  # zizmor: ignore[secrets-outside-env]
-      - name: Publish the multi-platform tags
+      - name: Extract release metadata
+        id: meta
         env:
           REF_NAME: ${{ github.ref_name }}
           IS_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch }}
         run: |
-          short_sha="${GITHUB_SHA::7}"
           hermes_version="$(sed -n "s/^ARG HERMES_VERSION='\{0,1\}v\{0,1\}\([0-9][0-9.]*\)'\{0,1\}$/\1/p" Dockerfile)"
           if [[ ! "${hermes_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Could not read HERMES_VERSION from Dockerfile" >&2
             exit 1
           fi
           ref_tag="$(printf '%s' "${REF_NAME}" | tr -c 'A-Za-z0-9_.-' '-')"
-          tags=("sha-${short_sha}" "sha-${GITHUB_SHA}" "${ref_tag}")
-          if [[ "${IS_DEFAULT_BRANCH}" == 'true' ]]; then
-            tags+=(latest "${hermes_version}")
-          fi
-          tag_args=()
-          for tag in "${tags[@]}"; do
-            tag_args+=(--tag "${IMAGE}:${tag}")
-          done
-          docker buildx imagetools create "${tag_args[@]}" \
-            "${IMAGE}:sha-${short_sha}-amd64" \
-            "${IMAGE}:sha-${short_sha}-arm64"
-          docker buildx imagetools inspect "${IMAGE}:sha-${short_sha}"
+          {
+            printf 'hermes-version=%s\n' "${hermes_version}"
+            printf 'ref-tag=%s\n' "${ref_tag}"
+            printf 'is-default-branch=%s\n' "${IS_DEFAULT_BRANCH}"
+            printf 'short-sha=%s\n' "${GITHUB_SHA::7}"
+          } >> "${GITHUB_OUTPUT}"
+  docker-manifest:
+    if: >-
+      always()
+      && github.event_name != 'pull_request'
+      && needs.docker-build-and-push.result == 'success'
+      && needs.docker-manifest-prep.result == 'success'
+    needs:
+      - docker-build-and-push
+      - docker-manifest-prep
+    # contents: read, packages: write, and id-token: write must all be granted
+    # because the reusable workflow's signing job declares all three; only the
+    # signing step is skipped when cosign is false.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: dceoy/gha-for-devops/.github/workflows/docker-manifest-merge.yml@7291301a87fac26da608dadb291031ffa9b4047e  # v2.4.0
+    with:
+      registry: docker.io
+      registry-user: ${{ github.repository_owner }}
+      image-name: ${{ github.repository_owner }}/hermes-agent
+      source-refs: |
+        :sha-${{ needs.docker-manifest-prep.outputs.short-sha }}-amd64
+        :sha-${{ needs.docker-manifest-prep.outputs.short-sha }}-arm64
+      docker-metadata-action-tags: |
+        type=sha
+        type=sha,format=long
+        type=raw,value=${{ needs.docker-manifest-prep.outputs.ref-tag }}
+        type=raw,value=latest,enable=${{ needs.docker-manifest-prep.outputs.is-default-branch }}
+        type=raw,value=${{ needs.docker-manifest-prep.outputs.hermes-version }},enable=${{ needs.docker-manifest-prep.outputs.is-default-branch }}
+      cosign: false
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   dependabot-auto-merge:
     if: >
       github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
