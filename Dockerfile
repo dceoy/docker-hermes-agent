@@ -99,6 +99,7 @@ RUN \
       && ln -sf /opt/cli/hermes/.hermes/bin/hermes /usr/local/bin/hermes \
       && set -- /opt/cli/hermes-home/tools/ffmpeg-*/bin/ffmpeg \
       && test "$#" -eq 1 \
+      && test -x "$1" \
       && ffmpeg_bin="${HERMES_HOME}${1#/opt/cli/hermes-home}" \
       && ln -sf "${ffmpeg_bin}" /usr/local/bin/ffmpeg \
       && if [ -e "${1%/ffmpeg}/ffprobe" ]; then \
@@ -106,6 +107,7 @@ RUN \
       fi \
       && set -- /opt/cli/hermes-home/tools/ripgrep-*/rg \
       && test "$#" -eq 1 \
+      && test -x "$1" \
       && ln -sf "${HERMES_HOME}${1#/opt/cli/hermes-home}" /usr/local/bin/rg
 
 USER "${USER_NAME}"
