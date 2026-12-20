@@ -41,9 +41,23 @@ services:
       - 127.0.0.1:${HERMES_WEBAPP_PORT:-9120}:9120
       - 127.0.0.1:${HERMES_TEAMS_PORT:-3978}:3978
     restart: unless-stopped
+    entrypoint:
+      - /usr/bin/tini
+      - -g
+      - --
+      - /opt/cli/entrypoint.sh
     command:
       - hermes
       - gateway
       - run
+    healthcheck:
+      test:
+        - CMD
+        - hermes
+        - --version
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 volumes:
   home-data:
