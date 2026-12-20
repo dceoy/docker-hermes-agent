@@ -16,7 +16,7 @@ ENV OTEL_SDK_DISABLED=true
 ENV PNPM_HOME=/opt/pnpm
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv/python
 ENV UV_PYTHON_PREFERENCE=only-managed
-ENV PATH="/opt/pnpm:/usr/local/bin:${PATH}"
+ENV PATH="/opt/pnpm/bin:/usr/local/bin:${PATH}"
 
 RUN \
       rm -f /etc/apt/apt.conf.d/docker-clean \

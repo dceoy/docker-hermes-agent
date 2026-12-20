@@ -11,16 +11,14 @@ The image builds on the Docker Hardened Image `dhi.io/debian-base:trixie-dev`
 their official installers, bakes the Webapp bundle at build time, and disables
 shared telemetry (`/etc/hermes/config.yaml`).
 
-Pull the published image from
+Pull the published multi-architecture (`linux/amd64`, `linux/arm64`) image from
 [Docker Hub](https://hub.docker.com/r/dceoy/hermes-agent):
 
 ```sh
 docker image pull dceoy/hermes-agent:latest
 ```
 
-The published image is `linux/arm64` only. The Dockerfile also builds for
-`linux/amd64`, and CI checks that build on pull requests. On an `amd64` host,
-build locally instead of pulling. The build needs a Docker Hub login for DHI:
+To build locally, log in to DHI first:
 
 ```sh
 docker login dhi.io
@@ -29,8 +27,8 @@ docker compose build
 
 In GitHub Actions, the repository secret `DOCKER_TOKEN` (a Docker Hub access
 token) authenticates to both `dhi.io` and `docker.io` and publishes built
-`linux/arm64` images to Docker Hub on pushes to `main` and manual `build`
-workflow dispatches.
+`linux/amd64` and `linux/arm64` images to Docker Hub on pushes to `main` and
+manual `build` workflow dispatches.
 
 ## Usage
 
@@ -48,7 +46,7 @@ docker compose up -d hermes-gateway
 Start an interactive chat session against the shared `home-data` volume:
 
 ```sh
-docker compose --profile cli run --rm hermes-cli
+docker compose run --rm hermes-gateway hermes chat
 ```
 
 For a terminal UI inside a running gateway container:
@@ -99,11 +97,10 @@ not the upstream image's s6 supervisor.
 
 ## Runtime isolation
 
-`hermes-gateway` and `hermes-cli` run as the unprivileged `hermes` user
-(UID/GID `10000`), drop all Linux capabilities (`cap_drop: [ALL]`), and set
-`no-new-privileges:true`.
+`hermes-gateway` runs as the unprivileged `hermes` user (UID/GID `10000`), drops
+all Linux capabilities (`cap_drop: [ALL]`), and sets `no-new-privileges:true`.
 
-`HERMES_PIDS_LIMIT` sets each service's PIDs cgroup limit. It defaults to `-1`
+`HERMES_PIDS_LIMIT` sets the service's PIDs cgroup limit. It defaults to `-1`
 (unlimited); set a limit (for example `HERMES_PIDS_LIMIT=1024`) after measuring
 task counts under representative workloads.
 

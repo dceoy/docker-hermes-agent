@@ -1,34 +1,4 @@
 ---
-x-hermes-environment: &hermes-environment
-  HOME: /home/hermes
-  HERMES_HOME: /home/hermes/.hermes
-  TERM: xterm-256color
-  # OpenAI-compatible API server. Set both to expose beyond localhost.
-  API_SERVER_HOST: ${API_SERVER_HOST:-}
-  API_SERVER_KEY: ${API_SERVER_KEY:-}
-  # Optional unless the Webapp is enabled; Hermes denies unauthenticated
-  # non-loopback Webapp listeners when these are unset.
-  HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_UI_USER:-}
-  HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_UI_PASSWORD:-}
-  HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_UI_SECRET:-}
-  # Model and voice provider keys.
-  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-  ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
-  HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
-  # Messaging gateways.
-  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-  DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-  SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
-  SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
-  # Microsoft Teams gateway. Register at https://dev.botframework.com/.
-  TEAMS_CLIENT_ID: ${TEAMS_CLIENT_ID:-}
-  TEAMS_CLIENT_SECRET: ${TEAMS_CLIENT_SECRET:-}
-  TEAMS_TENANT_ID: ${TEAMS_TENANT_ID:-}
-  TEAMS_ALLOWED_USERS: ${TEAMS_ALLOWED_USERS:-}
-  TEAMS_PORT: ${TEAMS_PORT:-3978}
-
 services:
   hermes-gateway:
     container_name: hermes-gateway
@@ -54,7 +24,35 @@ services:
     security_opt:
       - no-new-privileges:true
     pids_limit: ${HERMES_PIDS_LIMIT:--1}
-    environment: *hermes-environment
+    environment:
+      HOME: /home/hermes
+      HERMES_HOME: /home/hermes/.hermes
+      TERM: xterm-256color
+      # OpenAI-compatible API server. Set both to expose beyond localhost.
+      API_SERVER_HOST: ${API_SERVER_HOST:-}
+      API_SERVER_KEY: ${API_SERVER_KEY:-}
+      # Optional unless the Webapp is enabled; Hermes denies unauthenticated
+      # non-loopback Webapp listeners when these are unset.
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_UI_USER:-}
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_UI_PASSWORD:-}
+      HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_UI_SECRET:-}
+      # Model and voice provider keys.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
+      # Messaging gateways.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      # Microsoft Teams gateway. Register at https://dev.botframework.com/.
+      TEAMS_CLIENT_ID: ${TEAMS_CLIENT_ID:-}
+      TEAMS_CLIENT_SECRET: ${TEAMS_CLIENT_SECRET:-}
+      TEAMS_TENANT_ID: ${TEAMS_TENANT_ID:-}
+      TEAMS_ALLOWED_USERS: ${TEAMS_ALLOWED_USERS:-}
+      TEAMS_PORT: ${TEAMS_PORT:-3978}
     volumes:
       - home-data:/home/hermes
     ports:
@@ -80,21 +78,5 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-
-  hermes-cli:
-    extends:
-      service: hermes-gateway
-    profiles:
-      - cli
-    container_name: hermes-cli
-    hostname: hermes-cli
-    ports: !reset []
-    restart: 'no'
-    stdin_open: true
-    tty: true
-    command:
-      - hermes
-      - chat
-
 volumes:
   home-data:
