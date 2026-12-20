@@ -127,23 +127,14 @@ task counts under representative workloads.
 
 ## Dependencies
 
-Install `mise`, `pnpm`, and `uv`, then install the locked local QA tools and
-dependencies:
+Update the pinned Hermes Agent release in `mise.toml` and regenerate
+`mise.lock`:
 
 ```sh
-mise install --locked
-pnpm install --frozen-lockfile
-uv sync --locked
+mise lock
 ```
 
-To refresh dependencies within declared constraints:
-
-```sh
-pnpm update --lockfile-only --ignore-scripts --no-save
-uv lock --upgrade
-```
-
-Update a standalone tool or the Hermes Agent release with
-`mise lock --bump <tool>` and commit `mise.lock` with `mise.toml`. Dependabot
-checks GitHub Actions, Docker, uv, npm, and Docker Compose dependencies daily,
-and Renovate handles `mise` and lockfile maintenance.
+Dependabot checks GitHub Actions, Docker, and Docker Compose dependencies daily,
+and Renovate handles `mise` and lockfile maintenance. Local QA
+(`.agents/skills/local-qa/scripts/qa.sh`) runs linters ephemerally with `pnpx`,
+`uvx`, and `mise x` without adding project lockfiles.

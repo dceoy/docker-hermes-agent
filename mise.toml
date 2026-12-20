@@ -9,15 +9,6 @@ use_versions_host_track = false
 [settings.aqua]
 github_attestations = false
 
-[tools]
-actionlint = "latest"
-hadolint = "latest"
-shellcheck = "latest"
-shfmt = "latest"
-trivy = "latest"
-yq = "latest"
-zizmor = "latest"
-
 [tools."github:NousResearch/hermes-agent"]
 version = "v1.0.7"
 lazy = true

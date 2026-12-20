@@ -22,24 +22,6 @@
       "enabled": false
     },
     {
-      "description": "Dependabot manages regular npm and uv dependency updates",
-      "matchManagers": ["npm", "pep621"],
-      "matchDatasources": ["npm", "pypi"],
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch",
-        "pin",
-        "pinDigest",
-        "digest",
-        "lockfileUpdate",
-        "rollback",
-        "bump",
-        "replacement"
-      ],
-      "enabled": false
-    },
-    {
       "description": "Lockfile cooldown is enforced by package managers",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "minimumReleaseAge": null
