@@ -10,6 +10,7 @@ services:
       args:
         DEBIAN_TAG: ${DEBIAN_TAG:-trixie-dev}
         HERMES_VERSION: ${HERMES_VERSION:-1.0.8}
+        HERMES_INSTALL_BROWSER: ${HERMES_INSTALL_BROWSER:-true}
         USER_NAME: ${HERMES_USER_NAME:-hermes}
         USER_UID: ${HERMES_USER_UID:-10000}
         USER_GID: ${HERMES_USER_GID:-10000}

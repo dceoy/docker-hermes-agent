@@ -1,76 +1,55 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+hermes_seed='/opt/cli/hermes-home'
+hermes_seed_stamp='/opt/cli/hermes-runtime-stamp'
+hermes_home="${HERMES_HOME:-${HOME}/.hermes}"
+
+# A mounted volume (for example an NFS share on Cloud Run) must be writable by
+# the image user; the image does not start as root to take ownership of it.
+if ! mkdir -p "${hermes_home}" 2> /dev/null || [[ ! -w "${hermes_home}" ]]; then
+  echo "entrypoint.sh: ${hermes_home} is not writable by UID $(id -u);" \
+    "give the volume to $(id -u):$(id -g)" >&2
+  exit 1
+fi
+
 (
   flock -x 9
 
-  # Seed the installer-built Hermes runtime (installs/ and tools/) from the
-  # image seed. The build-time stamp identifies the runtime; the completion
-  # marker in the volume is published only after a successful seed, so an
-  # image upgrade or an interrupted seed reseeds on the next start. User
-  # state (config, auth, sessions, ...) is never overwritten, and existing
-  # directory permissions are left alone. The image seeds no .env file:
-  # configuration comes from environment variables set by the platform.
-  hermes_seed_stamp='/opt/cli/hermes-runtime-stamp'
-  hermes_home="${HERMES_HOME:-${HOME}/.hermes}"
-  hermes_marker="${hermes_home}/.docker-hermes-agent-runtime-stamp"
-  if [[ -d /opt/cli/hermes-home && -r "${hermes_seed_stamp}" ]]; then
-    seed_stamp="$(< "${hermes_seed_stamp}")"
-    recorded_stamp=''
-    if [[ -r "${hermes_marker}" ]]; then
-      recorded_stamp="$(< "${hermes_marker}")"
-    fi
-    if [[ -n "${seed_stamp}" && "${recorded_stamp}" != "${seed_stamp}" ]]; then
-      mkdir -p "${hermes_home}"
-      rm -f "${hermes_marker}"
-      # Stash PM opt-out files (declined-extras.json, declined-packages.json)
-      # before replacing installs/ and tools/. Atomic build-then-rename ensures
-      # an interrupted reseed reuses the complete stash on retry instead of
-      # recapturing from a partially replaced runtime.
-      declined_stash="${hermes_home}/.docker-hermes-agent-declined"
-      if [[ ! -d "${declined_stash}" ]]; then
-        rm -rf "${hermes_home}"/.docker-hermes-agent-declined.tmp.* \
-          "${hermes_home}"/.docker-hermes-agent-declined.retired.*
-        declined_stash_tmp="$(mktemp -d "${hermes_home}/.docker-hermes-agent-declined.tmp.XXXXXX")"
-        for runtime_dir in installs tools; do
-          runtime_src="${hermes_home}/${runtime_dir}"
-          if [[ -d "${runtime_src}" ]]; then
-            while IFS= read -r -d '' declined_file; do
-              declined_rel="${declined_file#"${runtime_src}/"}"
-              mkdir -p "${declined_stash_tmp}/${runtime_dir}/$(dirname "${declined_rel}")"
-              cp -a "${declined_file}" "${declined_stash_tmp}/${runtime_dir}/${declined_rel}"
-            done < <(find "${runtime_src}" \
-              \( -name declined-extras.json -o -name declined-packages.json \) -print0)
-          fi
-        done
-        mv "${declined_stash_tmp}" "${declined_stash}"
+  if [[ -d "${hermes_seed}" ]]; then
+    # The installer-built runtime (installs/ and tools/) stays in the image.
+    # HERMES_HOME links to it, so a fresh or network volume costs no copy at
+    # start and an image upgrade switches the runtime with the links. A copy
+    # seeded by an earlier image is replaced with the link.
+    for runtime_dir in installs tools; do
+      runtime_link="${hermes_home}/${runtime_dir}"
+      runtime_target="${hermes_seed}/${runtime_dir}"
+      if [[ ! -L "${runtime_link}" || "$(readlink "${runtime_link}")" != "${runtime_target}" ]]; then
+        rm -rf "${runtime_link}"
+        ln -s "${runtime_target}" "${runtime_link}"
       fi
-      for runtime_dir in installs tools; do
-        if [[ -d "/opt/cli/hermes-home/${runtime_dir}" ]]; then
-          rm -rf "${hermes_home:?}/${runtime_dir}"
-          rsync -a "/opt/cli/hermes-home/${runtime_dir}/" "${hermes_home}/${runtime_dir}/"
-        fi
-        if [[ -d "${declined_stash}/${runtime_dir}" ]]; then
-          rsync -aI "${declined_stash}/${runtime_dir}/" "${hermes_home}/${runtime_dir}/"
-        fi
-      done
-      # Retire the restored stash by renaming it to a unique sibling
-      # before deleting its contents: an interruption during the recursive
-      # deletion then leaves only the sibling (swept with the capture
-      # orphans above), never a partial directory at the stash path that a
-      # retry could mistake for a complete stash.
-      if [[ -d "${declined_stash}" ]]; then
-        declined_retired="$(mktemp -d "${hermes_home}/.docker-hermes-agent-declined.retired.XXXXXX")"
-        mv "${declined_stash}" "${declined_retired}/stash"
-        rm -rf "${declined_retired}"
+    done
+    rm -rf "${hermes_home}"/.docker-hermes-agent-declined*
+
+    # Seed the default config and other files once per image version. User
+    # state (config, auth, sessions, ...) is never overwritten. The seed holds
+    # no .env file: configuration comes from environment variables.
+    if [[ -r "${hermes_seed_stamp}" ]]; then
+      hermes_marker="${hermes_home}/.docker-hermes-agent-runtime-stamp"
+      seed_stamp="$(< "${hermes_seed_stamp}")"
+      recorded_stamp=''
+      if [[ -r "${hermes_marker}" ]]; then
+        recorded_stamp="$(< "${hermes_marker}")"
       fi
-      rsync -rt --ignore-existing --exclude='/installs/' --exclude='/tools/' \
-        /opt/cli/hermes-home/ "${hermes_home}/"
-      marker_tmp="$(mktemp "${hermes_home}/.docker-hermes-agent-runtime-stamp.XXXXXX")"
-      printf '%s\n' "${seed_stamp}" > "${marker_tmp}"
-      mv -f "${marker_tmp}" "${hermes_marker}"
+      if [[ -n "${seed_stamp}" && "${recorded_stamp}" != "${seed_stamp}" ]]; then
+        rsync -rt --ignore-existing --exclude='/installs/' --exclude='/tools/' \
+          "${hermes_seed}/" "${hermes_home}/"
+        marker_tmp="$(mktemp "${hermes_marker}.XXXXXX")"
+        printf '%s\n' "${seed_stamp}" > "${marker_tmp}"
+        mv -f "${marker_tmp}" "${hermes_marker}"
+      fi
     fi
   fi
-) 9> "${HOME}/.docker-hermes-agent-init.lock"
+) 9> "${hermes_home}/.docker-hermes-agent-init.lock"
 
 exec "${@}"
