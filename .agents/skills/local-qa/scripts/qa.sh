@@ -10,15 +10,15 @@ export PNPM_CONFIG_MINIMUM_RELEASE_AGE=$((COOLDOWN_DAYS * 24 * 60))
 export MISE_MINIMUM_RELEASE_AGE="${COOLDOWN_DAYS}d"
 export MISE_LOCKFILE=false
 
-# Markdown and JSON (npm via pnpx)
-pnpx oxfmt --write './**/*.{md,json}'
+# Markdown and JSON (npm via pnpm dlx)
+pnpm dlx oxfmt --write './**/*.{md,json}'
 if [[ -f .markdownlint-cli2.jsonc ]]; then
-  git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpx markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
+  git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpm dlx markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
 else
   (
     trap 'rm -f .markdownlint-cli2.jsonc' EXIT
     printf '%s\n' '{"config":{"MD013":false,"MD033":false,"MD041":false}}' > .markdownlint-cli2.jsonc
-    git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpx markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
+    git ls-files -z -- '*.md' '*.mdx' | xargs -0 -t pnpm dlx markdownlint-cli2 --fix --config .markdownlint-cli2.jsonc
   )
 fi
 

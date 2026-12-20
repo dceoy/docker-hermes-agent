@@ -46,10 +46,6 @@ RUN \
       && apt-get -yqq install --no-install-recommends --no-install-suggests mise
 
 RUN \
-      curl -fsSL https://astral.sh/uv/install.sh \
-        | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
-
-RUN \
       groupadd --gid "${USER_GID}" "${USER_NAME}" \
       && useradd --uid "${USER_UID}" --gid "${USER_GID}" \
         --create-home --home-dir "/home/${USER_NAME}" --shell /bin/bash "${USER_NAME}" \
@@ -87,7 +83,9 @@ RUN \
       --mount=type=cache,target=/opt/cli/.mise/cache,uid="${USER_UID}",gid="${USER_GID}",sharing=locked \
       --mount=type=secret,id=GH_TOKEN,env=MISE_GITHUB_TOKEN,required=true \
       cp /tmp/mise.toml /tmp/mise.lock /opt/cli/ \
-      && mise install --locked --include-lazy github:NousResearch/hermes-agent \
+      && mise install --locked --include-lazy \
+      && uv --version \
+      && pnpm --version \
       && mise which install.sh > /dev/null
 
 RUN \

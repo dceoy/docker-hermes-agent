@@ -118,17 +118,23 @@ task counts under representative workloads.
   `declined-packages.json`) and adds missing files without overwriting user
   config or state. It serializes initialization with `flock`. Do not run
   `docker compose down -v` if you want to keep your configuration.
-- **Tools:** `mise` installs the pinned `NousResearch/hermes-agent` installer
-  under `/opt/cli/.mise`; `uv` lives in `/usr/local/bin` with uv-managed Python
-  under `/opt/uv/python`. The Hermes launcher is linked at
+- **Tools:** `mise` manages `uv`, `pnpm`, and the pinned
+  `NousResearch/hermes-agent` installer under `/opt/cli/.mise`, with uv-managed
+  Python under `/opt/uv/python`. The Hermes launcher is linked at
   `/usr/local/bin/hermes`.
 - **Build inputs:** the Dockerfile stages files with BuildKit
   `RUN --mount=type=bind`, not `COPY` or `ADD`.
 
 ## Dependencies
 
-Update the pinned Hermes Agent release in `mise.toml` and regenerate
-`mise.lock`:
+Install `mise`, then install the locked tools (`pnpm` and `uv`):
+
+```sh
+mise install --locked
+```
+
+Update a standalone tool or the pinned Hermes Agent release in `mise.toml` and
+regenerate `mise.lock`:
 
 ```sh
 mise lock
@@ -136,5 +142,5 @@ mise lock
 
 Dependabot checks GitHub Actions, Docker, and Docker Compose dependencies daily,
 and Renovate handles `mise` and lockfile maintenance. Local QA
-(`.agents/skills/local-qa/scripts/qa.sh`) runs linters ephemerally with `pnpx`,
-`uvx`, and `mise x` without adding project lockfiles.
+(`mise exec -- bash .agents/skills/local-qa/scripts/qa.sh`) runs linters
+ephemerally with `pnpm dlx`, `uvx`, and `mise x`.
