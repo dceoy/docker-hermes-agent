@@ -7,9 +7,10 @@ Container configuration for [NousResearch/hermes-agent](https://github.com/NousR
 ## Docker image
 
 The image builds on the Docker Hardened Image `dhi.io/debian-base:trixie-dev`
-(Debian 13), installs `uv`, `pnpm`, and Hermes Agent (`HERMES_VERSION`) with
-their official installers, bakes the Webapp bundle at build time, and disables
-shared telemetry (`/etc/hermes/config.yaml`).
+(Debian 13), installs Hermes Agent (`HERMES_VERSION`) and its pinned toolchain
+via the official installer, bakes the Webapp bundle at build time, marks
+`/opt/cli/hermes/.install_method` as `docker`, and disables shared telemetry
+(`/etc/hermes/config.yaml`).
 
 Pull the published multi-architecture (`linux/amd64`, `linux/arm64`) image from
 [Docker Hub](https://hub.docker.com/r/dceoy/hermes-agent):
@@ -113,9 +114,10 @@ task counts under representative workloads.
   `declined-packages.json`) and adds missing files without overwriting user
   config or state. It serializes initialization with `flock`. Do not run
   `docker compose down -v` if you want to keep your configuration.
-- **Tools:** `uv` is installed into `/usr/local/bin` (with uv-managed Python
-  under `/opt/uv/python`), `pnpm` under `/opt/pnpm`, and Hermes Agent under
-  `/opt/cli/hermes` with the launcher linked at `/usr/local/bin/hermes`.
+- **Tools:** Hermes Agent is installed under `/opt/cli/hermes` with
+  `/opt/cli/hermes/.hermes/bin` on `PATH` and `/usr/local/bin/hermes`
+  symlinked. Its pinned `uv`, Python, Node, and `pnpm` runtime is managed by
+  Hermes's installer under `$HERMES_HOME/tools`.
 - **Build inputs:** the Dockerfile stages files with BuildKit
   `RUN --mount=type=bind`, not `COPY` or `ADD`.
 

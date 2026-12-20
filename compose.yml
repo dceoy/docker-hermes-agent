@@ -7,10 +7,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: runtime
       args:
         DEBIAN_TAG: ${DEBIAN_TAG:-trixie-dev}
-        HERMES_VERSION: ${HERMES_VERSION:-1.0.7}
+        HERMES_VERSION: ${HERMES_VERSION:-1.0.8}
         USER_NAME: ${HERMES_USER_NAME:-hermes}
         USER_UID: ${HERMES_USER_UID:-10000}
         USER_GID: ${HERMES_USER_GID:-10000}
@@ -18,16 +17,15 @@ services:
         - type=gha
       cache_to:
         - type=gha,mode=max
-    user: hermes
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     pids_limit: ${HERMES_PIDS_LIMIT:--1}
+    env_file:
+      - path: .env
+        required: false
     environment:
-      HOME: /home/hermes
-      HERMES_HOME: /home/hermes/.hermes
-      TERM: xterm-256color
       # OpenAI-compatible API server. Set both to expose beyond localhost.
       API_SERVER_HOST: ${API_SERVER_HOST:-}
       API_SERVER_KEY: ${API_SERVER_KEY:-}
@@ -36,47 +34,16 @@ services:
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_UI_USER:-}
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_UI_PASSWORD:-}
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_UI_SECRET:-}
-      # Model and voice provider keys.
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
-      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
-      # Messaging gateways.
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
-      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
-      # Microsoft Teams gateway. Register at https://dev.botframework.com/.
-      TEAMS_CLIENT_ID: ${TEAMS_CLIENT_ID:-}
-      TEAMS_CLIENT_SECRET: ${TEAMS_CLIENT_SECRET:-}
-      TEAMS_TENANT_ID: ${TEAMS_TENANT_ID:-}
-      TEAMS_ALLOWED_USERS: ${TEAMS_ALLOWED_USERS:-}
-      TEAMS_PORT: ${TEAMS_PORT:-3978}
     volumes:
-      - home-data:/home/hermes
+      - home-data:/home/${HERMES_USER_NAME:-hermes}
     ports:
       - 127.0.0.1:${HERMES_API_PORT:-9118}:9118
       - 127.0.0.1:${HERMES_WEBAPP_PORT:-9120}:9120
       - 127.0.0.1:${HERMES_TEAMS_PORT:-3978}:3978
     restart: unless-stopped
-    entrypoint:
-      - /usr/bin/tini
-      - -g
-      - --
-      - /opt/cli/entrypoint.sh
     command:
       - hermes
       - gateway
       - run
-    healthcheck:
-      test:
-        - CMD
-        - hermes
-        - --version
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
 volumes:
   home-data:

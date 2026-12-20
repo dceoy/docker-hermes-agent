@@ -14,24 +14,18 @@ set -euo pipefail
   hermes_home="${HERMES_HOME:-${HOME}/.hermes}"
   hermes_marker="${hermes_home}/.docker-hermes-agent-runtime-stamp"
   if [[ -d /opt/cli/hermes-home && -r "${hermes_seed_stamp}" ]]; then
-    seed_stamp="$(cat "${hermes_seed_stamp}" || true)"
+    seed_stamp="$(< "${hermes_seed_stamp}")"
     recorded_stamp=''
     if [[ -r "${hermes_marker}" ]]; then
-      recorded_stamp="$(cat "${hermes_marker}" || true)"
+      recorded_stamp="$(< "${hermes_marker}")"
     fi
     if [[ -n "${seed_stamp}" && "${recorded_stamp}" != "${seed_stamp}" ]]; then
       mkdir -p "${hermes_home}"
       rm -f "${hermes_marker}"
-      # The PM records explicit opt-outs as declined-extras.json and
-      # declined-packages.json under installs/, which is replaced wholesale
-      # below. Stash them (outside the deletion set, kept until the fresh
-      # runtime is restored) so a declined dependency is not reintroduced.
-      # The stash is built in a temporary directory and renamed into place
-      # once capture completes, so a stash at the final path is always
-      # complete; an interrupted reseed leaves it for the next start to
-      # reuse as-is instead of recapturing from the partially replaced
-      # runtime, which could overwrite the surviving user record with the
-      # image-default one at the same relative path.
+      # Stash PM opt-out files (declined-extras.json, declined-packages.json)
+      # before replacing installs/ and tools/. Atomic build-then-rename ensures
+      # an interrupted reseed reuses the complete stash on retry instead of
+      # recapturing from a partially replaced runtime.
       declined_stash="${hermes_home}/.docker-hermes-agent-declined"
       if [[ ! -d "${declined_stash}" ]]; then
         rm -rf "${hermes_home}"/.docker-hermes-agent-declined.tmp.* \
@@ -55,8 +49,6 @@ set -euo pipefail
           rm -rf "${hermes_home:?}/${runtime_dir}"
           rsync -a "/opt/cli/hermes-home/${runtime_dir}/" "${hermes_home}/${runtime_dir}/"
         fi
-      done
-      for runtime_dir in installs tools; do
         if [[ -d "${declined_stash}/${runtime_dir}" ]]; then
           rsync -aI "${declined_stash}/${runtime_dir}/" "${hermes_home}/${runtime_dir}/"
         fi
