@@ -90,7 +90,6 @@ jobs:
     secrets:
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      BUILD_SECRETS: GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
   docker-build-amd64:
     # The published image is arm64-only; this build-only job keeps the
     # Dockerfile buildable for linux/amd64 hosts.
@@ -118,7 +117,6 @@ jobs:
     secrets:
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      BUILD_SECRETS: GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
   dependabot-auto-merge:
     if: >
       github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'

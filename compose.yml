@@ -38,10 +38,9 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runtime
-      secrets:
-        - GH_TOKEN
       args:
         DEBIAN_TAG: ${DEBIAN_TAG:-trixie-dev}
+        HERMES_VERSION: ${HERMES_VERSION:-1.0.7}
         USER_NAME: ${HERMES_USER_NAME:-hermes}
         USER_UID: ${HERMES_USER_UID:-10000}
         USER_GID: ${HERMES_USER_GID:-10000}
@@ -99,7 +98,3 @@ services:
 
 volumes:
   home-data:
-
-secrets:
-  GH_TOKEN:
-    environment: GH_TOKEN

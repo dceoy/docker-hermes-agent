@@ -7,9 +7,9 @@ Container configuration for [NousResearch/hermes-agent](https://github.com/NousR
 ## Docker image
 
 The image builds on the Docker Hardened Image `dhi.io/debian-base:trixie-dev`
-(Debian 13), installs Hermes Agent with its upstream installer at the version
-pinned in `mise.toml` / `mise.lock`, bakes the Webapp bundle at build time, and
-disables shared telemetry (`/etc/hermes/config.yaml`).
+(Debian 13), installs `uv`, `pnpm`, and Hermes Agent (`HERMES_VERSION`) with
+their official installers, bakes the Webapp bundle at build time, and disables
+shared telemetry (`/etc/hermes/config.yaml`).
 
 Pull the published image from
 [Docker Hub](https://hub.docker.com/r/dceoy/hermes-agent):
@@ -20,13 +20,11 @@ docker image pull dceoy/hermes-agent:latest
 
 The published image is `linux/arm64` only. The Dockerfile also builds for
 `linux/amd64`, and CI checks that build on pull requests. On an `amd64` host,
-build locally instead of pulling. The build needs a Docker Hub login for DHI and
-`GH_TOKEN` for the build secret so `mise` does not hit unauthenticated GitHub
-API rate limits:
+build locally instead of pulling. The build needs a Docker Hub login for DHI:
 
 ```sh
 docker login dhi.io
-GH_TOKEN="$(gh auth token)" docker compose build
+docker compose build
 ```
 
 In GitHub Actions, the repository secret `DOCKER_TOKEN` (a Docker Hub access
@@ -118,29 +116,16 @@ task counts under representative workloads.
   `declined-packages.json`) and adds missing files without overwriting user
   config or state. It serializes initialization with `flock`. Do not run
   `docker compose down -v` if you want to keep your configuration.
-- **Tools:** `mise` manages `uv`, `pnpm`, and the pinned
-  `NousResearch/hermes-agent` installer under `/opt/cli/.mise`, with uv-managed
-  Python under `/opt/uv/python`. The Hermes launcher is linked at
-  `/usr/local/bin/hermes`.
+- **Tools:** `uv` is installed into `/usr/local/bin` (with uv-managed Python
+  under `/opt/uv/python`), `pnpm` under `/opt/pnpm`, and Hermes Agent under
+  `/opt/cli/hermes` with the launcher linked at `/usr/local/bin/hermes`.
 - **Build inputs:** the Dockerfile stages files with BuildKit
   `RUN --mount=type=bind`, not `COPY` or `ADD`.
 
-## Dependencies
+## Maintenance
 
-Install `mise`, then install the locked tools (`pnpm` and `uv`):
-
-```sh
-mise install --locked
-```
-
-Update a standalone tool or the pinned Hermes Agent release in `mise.toml` and
-regenerate `mise.lock`:
-
-```sh
-mise lock
-```
-
-Dependabot checks GitHub Actions, Docker, and Docker Compose dependencies daily,
-and Renovate handles `mise` and lockfile maintenance. Local QA
-(`mise exec -- bash .agents/skills/local-qa/scripts/qa.sh`) runs linters
-ephemerally with `pnpm dlx`, `uvx`, and `mise x`.
+Bump `HERMES_VERSION` in `Dockerfile`, `compose.yml`, and `.env.example` to
+upgrade Hermes Agent. Dependabot checks GitHub Actions, Docker, and Docker
+Compose dependencies daily. Local QA
+(`bash .agents/skills/local-qa/scripts/qa.sh`) runs linters ephemerally with
+`pnpm dlx`, `uvx`, and `mise x`.
