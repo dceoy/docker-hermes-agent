@@ -43,6 +43,7 @@ RUN \
       && install -d -m 0755 -o "${USER_UID}" -g "${USER_GID}" /opt/cli \
       && install -d -m 0700 -o "${USER_UID}" -g "${USER_GID}" /tmp/hermes-runtime \
       && install -m 0755 /tmp/entrypoint.sh /opt/cli/entrypoint.sh \
+      && install -d -m 0755 /usr/local/bin \
       && ln -sf /opt/cli/hermes/.hermes/bin/hermes /usr/local/bin/hermes \
       && install -d -m 0755 /etc/hermes \
       && printf 'telemetry:\n  shared_metrics:\n    enabled: false\n    send: false\n' \
