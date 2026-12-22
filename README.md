@@ -23,10 +23,9 @@ Pull the published multi-architecture (`linux/amd64`, `linux/arm64`) image from
 docker image pull dceoy/hermes-agent:latest
 ```
 
-Each build on `main` is tagged `latest`, `main`, `sha-<commit>`, and the Hermes
-Agent version it contains (for example `1.0.8`). Pin a deployment to a version
-tag with its digest (`dceoy/hermes-agent:1.0.8@sha256:...`) so that Renovate or
-Dependabot can propose updates.
+Each build on `main` is tagged `latest`, `main`, and `sha-<commit>`. Pin a
+deployment to a tag with its digest (`dceoy/hermes-agent:latest@sha256:...`) so
+that Renovate or Dependabot can propose updates.
 
 Set the build argument `HERMES_INSTALL_BROWSER=false` to leave Chromium out of
 a local build (the browser tool is then unavailable).
@@ -179,7 +178,7 @@ task counts under representative workloads.
 ## Maintenance
 
 Bump `HERMES_VERSION` in `Dockerfile` and `compose.yml` to upgrade Hermes
-Agent; the next build on `main` publishes the matching version tag. Dependabot checks GitHub Actions, Docker, and Docker
+Agent. Dependabot checks GitHub Actions, Docker, and Docker
 Compose dependencies daily. Local QA
 (`bash .agents/skills/local-qa/scripts/qa.sh`) runs linters ephemerally with
 `pnpm dlx`, `uvx`, and `mise x`.
