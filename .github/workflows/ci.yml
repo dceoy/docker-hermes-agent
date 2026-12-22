@@ -104,7 +104,7 @@ jobs:
       platforms: linux/${{ matrix.arch }}
       push: ${{ github.event_name != 'pull_request' }}
       docker-metadata-action-tags: |
-        type=sha,suffix=-${{ matrix.arch }}
+        type=sha,format=long,suffix=-${{ matrix.arch }}
       image-artifact-name: docker-image-${{ matrix.arch }}
       snapshot-artifact-prefix: docker-image-${{ matrix.arch }}
       submit-dependencies: true
@@ -116,44 +116,32 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   docker-manifest-prep:
     if: >-
-      always()
-      && github.event_name != 'pull_request'
-      && needs.docker-build-and-push.result == 'success'
+      github.event_name == 'push'
+      || (github.event_name == 'workflow_dispatch' && inputs.workflow == 'build')
     needs:
-      - docker-build-and-push
+      - docker-lint-and-scan
+      - source-security-scan
     permissions:
       contents: read
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     outputs:
       hermes-version: ${{ steps.meta.outputs.hermes-version }}
-      ref-tag: ${{ steps.meta.outputs.ref-tag }}
-      is-default-branch: ${{ steps.meta.outputs.is-default-branch }}
-      short-sha: ${{ steps.meta.outputs.short-sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
-      - name: Extract release metadata
+      - name: Extract Hermes version
         id: meta
-        env:
-          REF_NAME: ${{ github.ref_name }}
-          IS_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch }}
         run: |
           hermes_version="$(sed -n "s/^ARG HERMES_VERSION='\{0,1\}v\{0,1\}\([0-9][0-9.]*\)'\{0,1\}$/\1/p" Dockerfile)"
           if [[ ! "${hermes_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Could not read HERMES_VERSION from Dockerfile" >&2
             exit 1
           fi
-          ref_tag="$(printf '%s' "${REF_NAME}" | tr -c 'A-Za-z0-9_.-' '-')"
-          {
-            printf 'hermes-version=%s\n' "${hermes_version}"
-            printf 'ref-tag=%s\n' "${ref_tag}"
-            printf 'is-default-branch=%s\n' "${IS_DEFAULT_BRANCH}"
-            printf 'short-sha=%s\n' "${GITHUB_SHA::7}"
-          } >> "${GITHUB_OUTPUT}"
+          printf 'hermes-version=%s\n' "${hermes_version}" >> "${GITHUB_OUTPUT}"
   docker-manifest:
     if: >-
       always()
@@ -176,14 +164,15 @@ jobs:
       registry-user: ${{ github.repository_owner }}
       image-name: ${{ github.repository_owner }}/hermes-agent
       source-refs: |
-        :sha-${{ needs.docker-manifest-prep.outputs.short-sha }}-amd64
-        :sha-${{ needs.docker-manifest-prep.outputs.short-sha }}-arm64
+        :sha-${{ github.sha }}-amd64
+        :sha-${{ github.sha }}-arm64
       docker-metadata-action-tags: |
         type=sha
         type=sha,format=long
-        type=raw,value=${{ needs.docker-manifest-prep.outputs.ref-tag }}
-        type=raw,value=latest,enable=${{ needs.docker-manifest-prep.outputs.is-default-branch }}
-        type=raw,value=${{ needs.docker-manifest-prep.outputs.hermes-version }},enable=${{ needs.docker-manifest-prep.outputs.is-default-branch }}
+        type=ref,event=branch
+        type=ref,event=tag
+        type=raw,value=latest,enable={{is_default_branch}}
+        type=raw,value=${{ needs.docker-manifest-prep.outputs.hermes-version }},enable={{is_default_branch}}
       cosign: false
     secrets:
       DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
